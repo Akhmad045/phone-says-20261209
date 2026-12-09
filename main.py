@@ -133,6 +133,19 @@ def write_entry(dest: str) -> bytes:
 
 def self_test(dest: str) -> int:
     data = write_entry(dest)
+    # Freshness verification: re-read the file just written from disk
+    # and confirm the bytes on disk are exactly the bytes we wrote.
+    # Guards against a stale or partially written entry file.
+    with open(dest, "rb") as f:
+        on_disk = f.read()
+    if on_disk != data:
+        print("SELF-TEST FAILED:")
+        print("  - entry file on disk differs from the bytes written")
+        return 1
+    if hashlib.sha256(on_disk).hexdigest() != hashlib.sha256(data).hexdigest():
+        print("SELF-TEST FAILED:")
+        print("  - entry file sha256 mismatch on read-back")
+        return 1
     text = data.decode("utf-8")
     errors = []
     if "\n" in text or "\r" in text:
